@@ -46,20 +46,6 @@ ln -s /Applications dist/dmg/Applications
 hdiutil create -volname "Framer" -srcfolder dist/dmg -ov -format UDZO dist/Framer.dmg
 ```
 
-## Publishing to GitHub
-
-One-time setup, then tag and release:
-
-```sh
-gh repo create Framer --public --source . --push
-
-./make-dmg.sh
-git tag v1.0.0 && git push --tags
-gh release create v1.0.0 dist/Framer.dmg --title "Framer v1.0.0" --notes "First release"
-```
-
-You can also attach the `.dmg` manually by dragging it onto the Release page in the browser.
-
 ### Gatekeeper note
 
 The app is ad-hoc signed (no paid Apple Developer account), so macOS will show an "unidentified developer" warning the first time it's opened after download. To open it:
