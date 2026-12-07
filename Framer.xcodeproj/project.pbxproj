@@ -12,6 +12,7 @@
 		F0C000000000000000000203 /* BorderConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C000000000000000000103 /* BorderConfig.swift */; };
 		F0C000000000000000000204 /* FrameCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C000000000000000000104 /* FrameCalculator.swift */; };
 		F0C000000000000000000205 /* ImageProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C000000000000000000105 /* ImageProcessor.swift */; };
+		F0C000000000000000000206 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F0C000000000000000000107 /* AppIcon.icns */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +22,7 @@
 		F0C000000000000000000104 /* FrameCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameCalculator.swift; sourceTree = "<group>"; };
 		F0C000000000000000000105 /* ImageProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProcessor.swift; sourceTree = "<group>"; };
 		F0C000000000000000000106 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F0C000000000000000000107 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		F0C000000000000000000111 /* Framer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Framer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -52,6 +54,7 @@
 				F0C000000000000000000104 /* FrameCalculator.swift */,
 				F0C000000000000000000105 /* ImageProcessor.swift */,
 				F0C000000000000000000106 /* Info.plist */,
+				F0C000000000000000000107 /* AppIcon.icns */,
 			);
 			path = Framer;
 			sourceTree = "<group>";
@@ -122,6 +125,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F0C000000000000000000206 /* AppIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
