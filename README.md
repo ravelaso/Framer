@@ -1,8 +1,22 @@
+<p align="center">
+  <img src="./Framer/Resources/AppIcon.png" width="128" alt="FrameOne icon">
+</p>
+
+<h1 align="center">Framer</h1>
+
+---
+
+
 # Framer
 
 A small macOS app that adds a solid border to images, for Instagram and similar uses.
 
 Built from the core idea of the FrameOne Capture One plugin, but as a standalone app with its own GUI.
+
+https://github.com/ravelaso/FrameOne
+
+
+![alt text](app.png)
 
 ## Features
 
