@@ -2,22 +2,27 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
+struct FramedImage: Identifiable {
+    let id = UUID()
+    let url: URL
+    var borderPx: Double = 250.0
+    var borderColor: Color = .white
+    var resizeMode: ResizeMode = .longEdge
+    var resizePixels: Double = 1080
+
+    var resizeConfig: ResizeConfig {
+        ResizeConfig(mode: resizeMode, pixels: resizePixels)
+    }
+}
+
 struct ContentView: View {
-    @State private var imageURLs: [URL] = []
+    @State private var images: [FramedImage] = []
     @State private var selectedIndex: Int = 0
-    @State private var borderPx: Double = 250.0
-    @State private var borderColor: Color = .white
-    @State private var resizeMode: ResizeMode = .longEdge
-    @State private var resizePixels: Double = 1080
     @State private var isTargeted = false
     @State private var statusMessage: String = ""
     @State private var outputLabel: String = ""
     @State private var previewImage: NSImage?
     @State private var previewGeneration = 0
-
-    private var resizeConfig: ResizeConfig {
-        ResizeConfig(mode: resizeMode, pixels: resizePixels)
-    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,10 +31,6 @@ struct ContentView: View {
             previewAndControls
         }
         .frame(minWidth: 820, minHeight: 560)
-        .onChange(of: borderPx) { _, _ in updatePreview() }
-        .onChange(of: borderColor) { _, _ in updatePreview() }
-        .onChange(of: resizeMode) { _, _ in updatePreview() }
-        .onChange(of: resizePixels) { _, _ in updatePreview() }
     }
 
     // MARK: - Sidebar
@@ -46,21 +47,26 @@ struct ContentView: View {
 
             dropZone
 
-            if !imageURLs.isEmpty {
-                Text("\(imageURLs.count) image\(imageURLs.count == 1 ? "" : "s")")
+            if !images.isEmpty {
+                Text("\(images.count) image\(images.count == 1 ? "" : "s")")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
 
                 ScrollView {
                     VStack(spacing: 6) {
-                        ForEach(imageURLs.indices, id: \.self) { i in
+                        ForEach(images.indices, id: \.self) { i in
                             Button {
                                 selectedIndex = i
                                 updatePreview()
                             } label: {
                                 HStack {
-                                    Text(imageURLs[i].lastPathComponent)
-                                        .lineLimit(1)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(images[i].url.lastPathComponent)
+                                            .lineLimit(1)
+                                        Text("\(Int(images[i].borderPx.rounded())) px")
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
                                     Spacer()
                                     if i == selectedIndex {
                                         Image(systemName: "checkmark")
@@ -156,11 +162,11 @@ struct ContentView: View {
                 Text("Border (px)")
                     .font(.subheadline)
                 Spacer()
-                TextField("", value: $borderPx, format: .number)
+                TextField("", value: borderPxBinding, format: .number)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 80)
                     .multilineTextAlignment(.trailing)
-                Stepper("", value: $borderPx, in: 0...2000, step: 10)
+                Stepper("", value: borderPxBinding, in: 0...2000, step: 10)
                     .labelsHidden()
             }
 
@@ -168,15 +174,15 @@ struct ContentView: View {
                 Text("Resize")
                     .font(.subheadline)
                 Spacer()
-                Picker("", selection: $resizeMode) {
+                Picker("", selection: resizeModeBinding) {
                     ForEach(ResizeMode.allCases) { mode in
                         Text(mode.label).tag(mode)
                     }
                 }
                 .labelsHidden()
                 .frame(width: 120)
-                if resizeMode != .none {
-                    TextField("", value: $resizePixels, format: .number)
+                if selectedResizeMode != .none {
+                    TextField("", value: resizePixelsBinding, format: .number)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 80)
                         .multilineTextAlignment(.trailing)
@@ -189,10 +195,10 @@ struct ContentView: View {
                 Text("Color")
                     .font(.subheadline)
                 Spacer()
-                ColorPicker("", selection: $borderColor, supportsOpacity: false)
+                ColorPicker("", selection: borderColorBinding, supportsOpacity: false)
                     .labelsHidden()
-                Button("White") { borderColor = .white }
-                Button("Black") { borderColor = .black }
+                Button("White") { mutateSelected { $0.borderColor = .white } }
+                Button("Black") { mutateSelected { $0.borderColor = .black } }
             }
 
             Button {
@@ -202,9 +208,53 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(imageURLs.isEmpty)
+            .disabled(images.isEmpty)
         }
         .frame(maxWidth: 440)
+    }
+
+    // MARK: - Bindings (per selected image)
+
+    private var selectedImage: FramedImage? {
+        images.indices.contains(selectedIndex) ? images[selectedIndex] : nil
+    }
+
+    private var selectedResizeMode: ResizeMode {
+        selectedImage?.resizeMode ?? .longEdge
+    }
+
+    private var borderPxBinding: Binding<Double> {
+        Binding(
+            get: { selectedImage?.borderPx ?? 250.0 },
+            set: { newValue in mutateSelected { $0.borderPx = newValue } }
+        )
+    }
+
+    private var borderColorBinding: Binding<Color> {
+        Binding(
+            get: { selectedImage?.borderColor ?? .white },
+            set: { newValue in mutateSelected { $0.borderColor = newValue } }
+        )
+    }
+
+    private var resizeModeBinding: Binding<ResizeMode> {
+        Binding(
+            get: { selectedImage?.resizeMode ?? .longEdge },
+            set: { newValue in mutateSelected { $0.resizeMode = newValue } }
+        )
+    }
+
+    private var resizePixelsBinding: Binding<Double> {
+        Binding(
+            get: { selectedImage?.resizePixels ?? 1080 },
+            set: { newValue in mutateSelected { $0.resizePixels = newValue } }
+        )
+    }
+
+    private func mutateSelected(_ change: (inout FramedImage) -> Void) {
+        guard images.indices.contains(selectedIndex) else { return }
+        change(&images[selectedIndex])
+        updatePreview()
     }
 
     // MARK: - Actions
@@ -227,10 +277,10 @@ struct ContentView: View {
 
     private func addImage(_ url: URL) {
         guard isImage(url) else { return }
-        if !imageURLs.contains(url) {
-            imageURLs.append(url)
+        if !images.contains(where: { $0.url == url }) {
+            images.append(FramedImage(url: url))
         }
-        selectedIndex = imageURLs.count - 1
+        selectedIndex = images.count - 1
         updatePreview()
     }
 
@@ -239,22 +289,21 @@ struct ContentView: View {
     }
 
     private func updatePreview() {
-        guard selectedIndex >= 0, selectedIndex < imageURLs.count else {
+        guard let item = selectedImage else {
             previewImage = nil
             outputLabel = ""
             return
         }
-        let url = imageURLs[selectedIndex]
-        let px = Int(borderPx.rounded())
-        let hex = hexString(from: borderColor)
-        let resize = resizeConfig
+        let px = Int(item.borderPx.rounded())
+        let hex = hexString(from: item.borderColor)
+        let resize = item.resizeConfig
 
         previewGeneration += 1
         let generation = previewGeneration
 
         DispatchQueue.global(qos: .userInitiated).async {
-            let sourceSize = ImageProcessor.pixelSize(at: url)
-            let img = try? ImageProcessor.borderedImage(from: url, resize: resize, borderPx: px, colorHex: hex)
+            let sourceSize = ImageProcessor.pixelSize(at: item.url)
+            let img = try? ImageProcessor.borderedImage(from: item.url, resize: resize, borderPx: px, colorHex: hex)
             let label: String
             if let s = sourceSize {
                 let f = ImageProcessor.finalSize(sourceWidth: s.width, sourceHeight: s.height, resize: resize, borderPx: px)
@@ -273,19 +322,23 @@ struct ContentView: View {
     }
 
     private func export() {
-        guard !imageURLs.isEmpty else { return }
-        let px = Int(borderPx.rounded())
-        let hex = hexString(from: borderColor)
-        let resize = resizeConfig
+        guard !images.isEmpty else { return }
 
-        if imageURLs.count == 1 {
+        if images.count == 1 {
+            let item = images[0]
             let panel = NSSavePanel()
             panel.title = "Export Bordered Image"
-            panel.nameFieldStringValue = ImageProcessor.borderedURL(for: imageURLs[0]).lastPathComponent
+            panel.nameFieldStringValue = ImageProcessor.borderedURL(for: item.url).lastPathComponent
             panel.allowedContentTypes = [.jpeg, .png, .tiff]
             if panel.runModal() == .OK, let dest = panel.url {
                 do {
-                    try ImageProcessor.processImage(at: imageURLs[0], resize: resize, borderPx: px, colorHex: hex, to: dest)
+                    try ImageProcessor.processImage(
+                        at: item.url,
+                        resize: item.resizeConfig,
+                        borderPx: Int(item.borderPx.rounded()),
+                        colorHex: hexString(from: item.borderColor),
+                        to: dest
+                    )
                     statusMessage = "Exported \(dest.lastPathComponent)"
                 } catch {
                     statusMessage = "Error: \(error.localizedDescription)"
@@ -300,16 +353,22 @@ struct ContentView: View {
             panel.prompt = "Export"
             if panel.runModal() == .OK, let dir = panel.url {
                 var exported = 0
-                for url in imageURLs {
-                    let dest = dir.appendingPathComponent(ImageProcessor.borderedURL(for: url).lastPathComponent)
+                for item in images {
+                    let dest = dir.appendingPathComponent(ImageProcessor.borderedURL(for: item.url).lastPathComponent)
                     do {
-                        try ImageProcessor.processImage(at: url, resize: resize, borderPx: px, colorHex: hex, to: dest)
+                        try ImageProcessor.processImage(
+                            at: item.url,
+                            resize: item.resizeConfig,
+                            borderPx: Int(item.borderPx.rounded()),
+                            colorHex: hexString(from: item.borderColor),
+                            to: dest
+                        )
                         exported += 1
                     } catch {
                         continue
                     }
                 }
-                statusMessage = "Exported \(exported) of \(imageURLs.count) images"
+                statusMessage = "Exported \(exported) of \(images.count) images"
             }
         }
     }
